@@ -11,3 +11,6 @@ plans/*
 docs/diagrams/*
 docs/evaluation.md
 docs/websocket.md
+report/
+figures/
+*.pdf

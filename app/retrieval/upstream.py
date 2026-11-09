@@ -32,7 +32,11 @@ class UpstreamClient:
         return PaperMeta(
             document_id=document_id,
             title=title,
-            authors=meta.get("crossrefauthors") or meta.get("s2orcauthors") or [],
+            authors=[
+                a
+                for a in meta.get("crossrefauthors") or meta.get("s2orcauthors") or []
+                if a.strip()
+            ],
             venue=meta.get("venue") or None,
             year=meta.get("year") or None,
             doi=meta.get("doi") or None,

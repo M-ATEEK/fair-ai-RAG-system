@@ -75,6 +75,27 @@ def list_all():
     return [status_of(e) for e in repo.list_experiments()]
 
 
+@router.post(
+    "/{experiment_id}/resume",
+    summary="Continue a partial or failed experiment",
+    description="Runs only the queries that have no results yet, with the same grid and settings.",
+    status_code=202,
+    response_model=ExperimentStatus,
+    responses={401: {"description": "admin token missing"}, 409: {"description": "still running"}},
+)
+def resume(
+    experiment_id: str, background: BackgroundTasks, x_admin_token: str | None = Header(None)
+):
+    require_admin(x_admin_token)
+    exp = repo.get_experiment(experiment_id)
+    if exp is None:
+        raise HTTPException(404, "experiment not found")
+    if exp.status in ("pending", "running"):
+        raise HTTPException(409, "experiment is still running")
+    background.add_task(experiments.run_experiment, exp.id)
+    return status_of(exp)
+
+
 @router.get("/{experiment_id}", summary="Experiment status", response_model=ExperimentStatus)
 def get_one(experiment_id: str):
     exp = repo.get_experiment(experiment_id)

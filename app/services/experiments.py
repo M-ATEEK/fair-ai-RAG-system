@@ -64,11 +64,15 @@ def config_from(entry: dict) -> RunConfig:
 def run_experiment(experiment_id: str) -> None:
     exp = repo.get_experiment(experiment_id)
     exp.status = "running"
+    exp.error = None
     repo.save_experiment(exp)
     checker = get_checker()
+    finished = {r.query for r in repo.results_for(experiment_id)}
     try:
         llm = get_llm()
         for query in exp.queries_json:
+            if query in finished:
+                continue
             rows = []
             for entry in exp.grid_json:
                 rows += run_one(exp, query, entry, llm, checker)
@@ -77,7 +81,7 @@ def run_experiment(experiment_id: str) -> None:
             repo.save_experiment(exp)
         exp.status = "done"
     except Exception as exc:
-        exp.status = "failed"
+        exp.status = "partial" if exp.done_queries > 0 else "failed"
         exp.error = f"{exc.__class__.__name__}: {exc}"
     exp.finished_at = datetime.now(UTC)
     repo.save_experiment(exp)

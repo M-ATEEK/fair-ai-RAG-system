@@ -28,10 +28,11 @@ CITE_IF_USED = (
 def author_tag(candidate: Candidate) -> str:
     paper = candidate.paper
     year = str(paper.year) if paper.year else "n.d."
-    if not paper.authors:
+    authors = [a for a in paper.authors if a.strip()]
+    if not authors:
         return f"(Unknown, {year})"
-    surname = paper.authors[0].split()[-1]
-    if len(paper.authors) > 1:
+    surname = authors[0].split()[-1]
+    if len(authors) > 1:
         surname += " et al."
     tag = f"({surname}, {year}"
     if paper.venue:

@@ -1,5 +1,7 @@
 import os
 
+import httpx
+
 from app.settings import settings
 from tests.conftest import install_snapshot
 
@@ -90,3 +92,38 @@ def test_sweep_cli_runs(monkeypatch, tmp_path):
     report.main()
     assert (tmp_path / "out" / "summary.md").exists()
     assert os.path.getsize(tmp_path / "out" / "results.csv") > 0
+
+
+def test_out_of_credits_keeps_finished_queries(client, openai_api):
+    queries = ["credit query one", "credit query two", "credit query three"]
+    for q in queries:
+        install_snapshot(q)
+    calls = {"n": 0}
+    stub = openai_api.routes[0].side_effect
+
+    def run_out(request):
+        calls["n"] += 1
+        if calls["n"] > 40:
+            return httpx.Response(429, json={"error": {"code": "insufficient_quota"}})
+        return stub(request)
+
+    openai_api.routes[0].side_effect = run_out
+    body = {"name": "c", "queries": queries, "grid": GRID, "generate": True, "n_gen": 2}
+    exp_id = client.post("/experiments", json=body).json()["id"]
+
+    status = client.get(f"/experiments/{exp_id}").json()
+    assert status["status"] == "partial"
+    assert 0 < status["done_queries"] < 3
+    assert "429" in status["error"]
+
+    summary = client.get(f"/experiments/{exp_id}/summary").json()
+    assert summary["configs"]["alpha_0"]["n_queries"] == status["done_queries"]
+
+    openai_api.routes[0].side_effect = stub
+    assert client.post(f"/experiments/{exp_id}/resume").status_code == 202
+    resumed = client.get(f"/experiments/{exp_id}").json()
+    assert resumed["status"] == "done"
+    assert resumed["done_queries"] == 3
+    assert resumed["error"] is None
+    rows = client.get(f"/experiments/{exp_id}/results").json()
+    assert len({(r["query"], r["config_label"], r["metric"]) for r in rows}) == len(rows)

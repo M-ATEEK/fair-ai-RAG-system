@@ -191,7 +191,7 @@ export interface ExperimentCreate {
 export interface ExperimentStatus {
   id: string
   name: string
-  status: 'pending' | 'running' | 'done' | 'failed'
+  status: 'pending' | 'running' | 'done' | 'partial' | 'failed'
   created_at: string
   finished_at: string | null
   done_queries: number

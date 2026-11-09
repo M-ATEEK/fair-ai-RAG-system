@@ -6,7 +6,18 @@ from app.ledger import repo
 from app.ledger.db import init_db
 from app.services.experiments import summarise
 
-COLUMNS = ["ee_d_norm", "ee_r_norm", "eu", "ear", "eae_d_norm", "gini", "distinct_providers"]
+COLUMNS = [
+    "ee_d_norm",
+    "ee_r_norm",
+    "eu",
+    "ear",
+    "eae_d_norm",
+    "completeness",
+    "conciseness",
+    "verifiability",
+    "gini",
+    "distinct_providers",
+]
 
 
 def fmt(value):

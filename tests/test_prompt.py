@@ -2,6 +2,7 @@ from app.config import RunConfig
 from app.generation.citations import parse_citations, split_sentences
 from app.generation.prompt import TEACHER_PROMPT, author_tag, build_messages
 from app.retrieval.candidates import build
+from app.schemas.common import Candidate, PaperMeta
 from tests.conftest import fixture_pool
 
 
@@ -31,6 +32,23 @@ def test_author_tag_variants():
     single = build(chunks, papers, RunConfig())[0].model_copy()
     single.paper = single.paper.model_copy(update={"authors": ["Ada Lovelace"], "venue": None})
     assert author_tag(single) == "(Lovelace, 2023)"
+
+
+def test_author_tag_skips_blank_names():
+    paper = PaperMeta(document_id=1, title="t", authors=["", "  ", "Grace Hopper"], year=2020)
+    tag = author_tag(
+        Candidate(
+            id="doc:1",
+            document_id=1,
+            chunk_id="1_0",
+            text="x",
+            score=1.0,
+            original_rank=1,
+            provider="1",
+            paper=paper,
+        )
+    )
+    assert tag == "(Hopper, 2020)"
 
 
 def test_parse_citations():

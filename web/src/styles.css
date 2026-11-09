@@ -388,7 +388,8 @@ th.num {
 }
 
 .badge.running,
-.badge.pending {
+.badge.pending,
+.badge.partial {
   border-color: var(--warn);
   color: var(--warn);
 }
