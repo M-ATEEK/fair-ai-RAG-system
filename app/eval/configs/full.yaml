@@ -1,0 +1,12 @@
+# sensitivity grid: alpha x candidate unit x score normalisation x prompt variant
+grid:
+  - {label: baseline, strategy: deterministic, candidate_unit: document, top_k: 5}
+  - {label: doc_minmax_a0, strategy: plackett_luce, alpha: 0, candidate_unit: document, score_norm: minmax_1_2}
+  - {label: doc_minmax_a1, strategy: plackett_luce, alpha: 1, candidate_unit: document, score_norm: minmax_1_2}
+  - {label: doc_minmax_a2, strategy: plackett_luce, alpha: 2, candidate_unit: document, score_norm: minmax_1_2}
+  - {label: doc_minmax_a4, strategy: plackett_luce, alpha: 4, candidate_unit: document, score_norm: minmax_1_2}
+  - {label: doc_minmax_a8, strategy: plackett_luce, alpha: 8, candidate_unit: document, score_norm: minmax_1_2}
+  - {label: doc_zscore_a2, strategy: plackett_luce, alpha: 2, candidate_unit: document, score_norm: zscore}
+  - {label: chunk_minmax_a2, strategy: plackett_luce, alpha: 2, candidate_unit: chunk, score_norm: minmax_1_2}
+  - {label: doc_minmax_a2_citeifused, strategy: plackett_luce, alpha: 2, candidate_unit: document, prompt_variant: cite_if_used}
+  - {label: doc_minmax_a2_author, strategy: plackett_luce, alpha: 2, candidate_unit: document, provider_key: first_author}

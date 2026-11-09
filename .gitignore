@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+.env
+data/
+results/
+.pytest_cache/
+.ruff_cache/
+web/node_modules/
+web/dist/
+plans/*
+docs/diagrams/*
+docs/evaluation.md
+docs/websocket.md

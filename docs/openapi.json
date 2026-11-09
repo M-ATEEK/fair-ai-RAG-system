@@ -1,0 +1,1485 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Fair-RAG API",
+    "description": "\nFair-RAG re-ranks the passages returned by the course search API with a Plackett-Luce sampler\ncontrolled by a fairness dial, generates a grounded answer with the course prompt, and records\nwhich sources were cited, merely in context, or cut, so exposure can be measured over repeated queries.\n\n`POST /ask` accepts the same body as the course chat API. The WebSocket protocol for\n`/ask/ws/{session_id}` is described in `docs/websocket.md`.\n",
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/health": {
+      "get": {
+        "tags": [
+          "health"
+        ],
+        "summary": "Liveness check",
+        "operationId": "health_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/health/detailed": {
+      "get": {
+        "tags": [
+          "health"
+        ],
+        "summary": "Upstream, LLM, database and ranking latency",
+        "operationId": "detailed_health_detailed_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/config/defaults": {
+      "get": {
+        "tags": [
+          "config"
+        ],
+        "summary": "Default run configuration",
+        "operationId": "defaults_config_defaults_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunConfig"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/config/presets": {
+      "get": {
+        "tags": [
+          "config"
+        ],
+        "summary": "Named presets and their resolved values",
+        "operationId": "presets_config_presets_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/config/schema": {
+      "get": {
+        "tags": [
+          "config"
+        ],
+        "summary": "JSON schema of RunConfig with bounds and descriptions",
+        "operationId": "schema_config_schema_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/rank/preview": {
+      "post": {
+        "tags": [
+          "ranking"
+        ],
+        "summary": "Rank only, no LLM call",
+        "description": "Retrieves the pool, applies the configured ranker once, then draws n_samples rankings to report inclusion rates and expected exposure metrics.",
+        "operationId": "preview_rank_preview_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RankPreviewRequest"
+              },
+              "examples": {
+                "baseline": {
+                  "summary": "Deterministic top-k",
+                  "value": {
+                    "message": "social media and mental health",
+                    "preset": "baseline",
+                    "n_samples": 100
+                  }
+                },
+                "fair": {
+                  "summary": "Plackett-Luce with alpha 2 and a fixed seed",
+                  "value": {
+                    "message": "social media and mental health",
+                    "preset": "fair",
+                    "n_samples": 200,
+                    "config": {
+                      "alpha": 2.0,
+                      "seed": 7
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RankPreviewResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "search api unavailable"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ask": {
+      "post": {
+        "tags": [
+          "chat"
+        ],
+        "summary": "Ask a question, get a grounded answer with sources",
+        "description": "Every retrieved source comes back with a status: cited (in context and cited), in_context (sent to the LLM but not cited) or cut (ranked below top_k and never seen by the LLM).",
+        "operationId": "ask_ask_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AskRequest"
+              },
+              "examples": {
+                "course": {
+                  "summary": "The course chat API body, unchanged",
+                  "value": {
+                    "message": "social media and mental health",
+                    "use_rag": true,
+                    "max_tokens": 1000,
+                    "temperature": 0.7
+                  }
+                },
+                "fair": {
+                  "summary": "Fair preset with overrides",
+                  "value": {
+                    "message": "What is ADHD?",
+                    "preset": "fair",
+                    "config": {
+                      "alpha": 1.0,
+                      "top_k": 5,
+                      "seed": 42
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AskResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "invalid body or config"
+          },
+          "502": {
+            "description": "search api unavailable and no snapshot"
+          },
+          "504": {
+            "description": "llm timed out or failed"
+          }
+        }
+      }
+    },
+    "/runs/{run_id}": {
+      "get": {
+        "tags": [
+          "runs"
+        ],
+        "summary": "Full trace of one answer",
+        "operationId": "get_run_runs__run_id__get",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Run Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "404": {
+            "description": "unknown run"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/exposure": {
+      "get": {
+        "tags": [
+          "exposure"
+        ],
+        "summary": "Per-provider exposure for a query from the ledger",
+        "description": "Aggregates every stored run of the query: how often each provider reached the context, how often it was cited, and the EE-D / EAE-D of those runs.",
+        "operationId": "exposure_exposure_get",
+        "parameters": [
+          {
+            "name": "query",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "title": "Query"
+            }
+          },
+          {
+            "name": "config_hash",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only runs with this config hash.",
+              "title": "Config Hash"
+            },
+            "description": "Only runs with this config hash."
+          },
+          {
+            "name": "experiment_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Experiment Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/exposure/queries": {
+      "get": {
+        "tags": [
+          "exposure"
+        ],
+        "summary": "Queries seen so far and their run counts",
+        "operationId": "queries_exposure_queries_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/experiments": {
+      "post": {
+        "tags": [
+          "experiments"
+        ],
+        "summary": "Start a repeated-query experiment",
+        "operationId": "start_experiments_post",
+        "parameters": [
+          {
+            "name": "x-admin-token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Admin-Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExperimentCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExperimentStatus"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "admin token missing"
+          },
+          "422": {
+            "description": "bad grid"
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "experiments"
+        ],
+        "summary": "List experiments",
+        "operationId": "list_all_experiments_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ExperimentStatus"
+                  },
+                  "title": "Response List All Experiments Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/experiments/{experiment_id}": {
+      "get": {
+        "tags": [
+          "experiments"
+        ],
+        "summary": "Experiment status",
+        "operationId": "get_one_experiments__experiment_id__get",
+        "parameters": [
+          {
+            "name": "experiment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Experiment Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExperimentStatus"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/experiments/{experiment_id}/results": {
+      "get": {
+        "tags": [
+          "experiments"
+        ],
+        "summary": "Raw metric rows",
+        "operationId": "results_experiments__experiment_id__results_get",
+        "parameters": [
+          {
+            "name": "experiment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Experiment Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ResultRow"
+                  },
+                  "title": "Response Results Experiments  Experiment Id  Results Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/experiments/{experiment_id}/summary": {
+      "get": {
+        "tags": [
+          "experiments"
+        ],
+        "summary": "Means, paired tests and the recommended alpha",
+        "description": "Per config: mean of every metric over queries. Per non-baseline config: paired Wilcoxon p (Holm-corrected for EE-D and EAE-D), bootstrap CI of the mean difference, and the four validation gates. recommended_alpha is the smallest alpha passing every applicable gate.",
+        "operationId": "summary_experiments__experiment_id__summary_get",
+        "parameters": [
+          {
+            "name": "experiment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Experiment Id"
+            }
+          },
+          {
+            "name": "margin",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "maximum": 4,
+              "minimum": 0,
+              "description": "Non-inferiority margin on the 1-5 EU scale.",
+              "default": 0.3,
+              "title": "Margin"
+            },
+            "description": "Non-inferiority margin on the 1-5 EU scale."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AskRequest": {
+        "properties": {
+          "message": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Message"
+          },
+          "use_rag": {
+            "type": "boolean",
+            "title": "Use Rag",
+            "default": true
+          },
+          "max_tokens": {
+            "type": "integer",
+            "maximum": 4000.0,
+            "minimum": 50.0,
+            "title": "Max Tokens",
+            "default": 500
+          },
+          "temperature": {
+            "type": "number",
+            "maximum": 2.0,
+            "minimum": 0.0,
+            "title": "Temperature",
+            "default": 0.7
+          },
+          "session_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Session Id"
+          },
+          "preset": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preset",
+            "description": "baseline, fair, uniform or demo."
+          },
+          "config": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Config",
+            "description": "Any RunConfig field, overrides the preset."
+          }
+        },
+        "type": "object",
+        "required": [
+          "message"
+        ],
+        "title": "AskRequest"
+      },
+      "AskResponse": {
+        "properties": {
+          "run_id": {
+            "type": "string",
+            "title": "Run Id"
+          },
+          "answer": {
+            "type": "string",
+            "title": "Answer"
+          },
+          "citations": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Citations"
+          },
+          "sentences": {
+            "items": {
+              "$ref": "#/components/schemas/Sentence"
+            },
+            "type": "array",
+            "title": "Sentences"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/SourceItem"
+            },
+            "type": "array",
+            "title": "Sources"
+          },
+          "context_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Context Ids"
+          },
+          "config": {
+            "$ref": "#/components/schemas/RunConfig"
+          },
+          "config_hash": {
+            "type": "string",
+            "title": "Config Hash"
+          },
+          "seed": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seed"
+          },
+          "from_snapshot": {
+            "type": "boolean",
+            "title": "From Snapshot"
+          },
+          "timings": {
+            "$ref": "#/components/schemas/Timings"
+          }
+        },
+        "type": "object",
+        "required": [
+          "run_id",
+          "answer",
+          "citations",
+          "sentences",
+          "sources",
+          "context_ids",
+          "config",
+          "config_hash",
+          "seed",
+          "from_snapshot",
+          "timings"
+        ],
+        "title": "AskResponse"
+      },
+      "ExperimentCreate": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Name"
+          },
+          "queries": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Queries",
+            "description": "Omit to use the default query set."
+          },
+          "grid": {
+            "anyOf": [
+              {
+                "items": {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grid",
+            "description": "Config overrides with a label each; one must be labelled baseline."
+          },
+          "config_file": {
+            "type": "string",
+            "title": "Config File",
+            "description": "Grid file under app/eval/configs.",
+            "default": "alpha_sweep"
+          },
+          "n_rank_samples": {
+            "type": "integer",
+            "maximum": 1000.0,
+            "minimum": 10.0,
+            "title": "N Rank Samples",
+            "default": 100
+          },
+          "n_gen": {
+            "type": "integer",
+            "maximum": 20.0,
+            "minimum": 0.0,
+            "title": "N Gen",
+            "description": "Generated answers per config and query.",
+            "default": 0
+          },
+          "generate": {
+            "type": "boolean",
+            "title": "Generate",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "ExperimentCreate"
+      },
+      "ExperimentStatus": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "done_queries": {
+            "type": "integer",
+            "title": "Done Queries"
+          },
+          "total_queries": {
+            "type": "integer",
+            "title": "Total Queries"
+          },
+          "n_rank_samples": {
+            "type": "integer",
+            "title": "N Rank Samples"
+          },
+          "n_gen": {
+            "type": "integer",
+            "title": "N Gen"
+          },
+          "generate": {
+            "type": "boolean",
+            "title": "Generate"
+          },
+          "git_commit": {
+            "type": "string",
+            "title": "Git Commit"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "status",
+          "created_at",
+          "finished_at",
+          "done_queries",
+          "total_queries",
+          "n_rank_samples",
+          "n_gen",
+          "generate",
+          "git_commit",
+          "error"
+        ],
+        "title": "ExperimentStatus"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "RankPreviewRequest": {
+        "properties": {
+          "message": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Message"
+          },
+          "preset": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preset"
+          },
+          "config": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Config"
+          },
+          "n_samples": {
+            "type": "integer",
+            "maximum": 1000.0,
+            "minimum": 1.0,
+            "title": "N Samples",
+            "description": "Sampled rankings used for the metrics.",
+            "default": 100
+          }
+        },
+        "type": "object",
+        "required": [
+          "message"
+        ],
+        "title": "RankPreviewRequest"
+      },
+      "RankPreviewResponse": {
+        "properties": {
+          "query": {
+            "type": "string",
+            "title": "Query"
+          },
+          "config": {
+            "$ref": "#/components/schemas/RunConfig"
+          },
+          "config_hash": {
+            "type": "string",
+            "title": "Config Hash"
+          },
+          "seed": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seed"
+          },
+          "rank_ms": {
+            "type": "number",
+            "title": "Rank Ms"
+          },
+          "from_snapshot": {
+            "type": "boolean",
+            "title": "From Snapshot"
+          },
+          "ranked": {
+            "items": {
+              "$ref": "#/components/schemas/RankedRow"
+            },
+            "type": "array",
+            "title": "Ranked"
+          },
+          "metrics": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Metrics"
+          }
+        },
+        "type": "object",
+        "required": [
+          "query",
+          "config",
+          "config_hash",
+          "seed",
+          "rank_ms",
+          "from_snapshot",
+          "ranked",
+          "metrics"
+        ],
+        "title": "RankPreviewResponse"
+      },
+      "RankedRow": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "document_id": {
+            "type": "integer",
+            "title": "Document Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "provider": {
+            "type": "string",
+            "title": "Provider"
+          },
+          "score": {
+            "type": "number",
+            "title": "Score"
+          },
+          "original_rank": {
+            "type": "integer",
+            "title": "Original Rank"
+          },
+          "fair_rank": {
+            "type": "integer",
+            "title": "Fair Rank"
+          },
+          "in_context": {
+            "type": "boolean",
+            "title": "In Context"
+          },
+          "inclusion_rate": {
+            "type": "number",
+            "title": "Inclusion Rate",
+            "description": "Share of samples where the item was in the top k."
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "document_id",
+          "title",
+          "provider",
+          "score",
+          "original_rank",
+          "fair_rank",
+          "in_context",
+          "inclusion_rate"
+        ],
+        "title": "RankedRow"
+      },
+      "ResultRow": {
+        "properties": {
+          "query": {
+            "type": "string",
+            "title": "Query"
+          },
+          "config_label": {
+            "type": "string",
+            "title": "Config Label"
+          },
+          "config_hash": {
+            "type": "string",
+            "title": "Config Hash"
+          },
+          "metric": {
+            "type": "string",
+            "title": "Metric"
+          },
+          "value": {
+            "type": "number",
+            "title": "Value"
+          }
+        },
+        "type": "object",
+        "required": [
+          "query",
+          "config_label",
+          "config_hash",
+          "metric",
+          "value"
+        ],
+        "title": "ResultRow"
+      },
+      "RunConfig": {
+        "properties": {
+          "pool_size": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 5.0,
+            "title": "Pool Size",
+            "description": "Chunks requested from the search API.",
+            "default": 100
+          },
+          "dedup": {
+            "type": "string",
+            "enum": [
+              "off",
+              "exact"
+            ],
+            "title": "Dedup",
+            "description": "Drop chunks whose text is identical to an earlier one.",
+            "default": "exact"
+          },
+          "candidate_unit": {
+            "type": "string",
+            "enum": [
+              "chunk",
+              "document"
+            ],
+            "title": "Candidate Unit",
+            "description": "document keeps only the best chunk of each paper.",
+            "default": "document"
+          },
+          "provider_key": {
+            "type": "string",
+            "enum": [
+              "document",
+              "first_author",
+              "venue"
+            ],
+            "title": "Provider Key",
+            "description": "Grouping used when exposure is aggregated per provider.",
+            "default": "document"
+          },
+          "strategy": {
+            "type": "string",
+            "enum": [
+              "deterministic",
+              "plackett_luce"
+            ],
+            "title": "Strategy",
+            "description": "deterministic sorts by score; plackett_luce samples a ranking.",
+            "default": "plackett_luce"
+          },
+          "alpha": {
+            "type": "number",
+            "maximum": 16.0,
+            "minimum": 0.0,
+            "title": "Alpha",
+            "description": "Fairness dial. 0 is uniform, large values are deterministic.",
+            "default": 2.0
+          },
+          "score_norm": {
+            "type": "string",
+            "enum": [
+              "minmax_1_2",
+              "minmax_0_1",
+              "zscore"
+            ],
+            "title": "Score Norm",
+            "description": "Score normalisation applied before sampling.",
+            "default": "minmax_1_2"
+          },
+          "seed": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seed",
+            "description": "Seed for the sampler. Omit for a fresh draw."
+          },
+          "top_k": {
+            "type": "integer",
+            "maximum": 20.0,
+            "minimum": 1.0,
+            "title": "Top K",
+            "description": "Passages sent to the LLM.",
+            "default": 5
+          },
+          "model": {
+            "type": "string",
+            "title": "Model",
+            "description": "Generator model name.",
+            "default": "gpt-4.1-mini"
+          },
+          "temperature": {
+            "type": "number",
+            "maximum": 2.0,
+            "minimum": 0.0,
+            "title": "Temperature",
+            "default": 0.7
+          },
+          "max_tokens": {
+            "type": "integer",
+            "maximum": 4000.0,
+            "minimum": 50.0,
+            "title": "Max Tokens",
+            "default": 500
+          },
+          "prompt_variant": {
+            "type": "string",
+            "enum": [
+              "teacher",
+              "cite_if_used"
+            ],
+            "title": "Prompt Variant",
+            "description": "teacher forces every passage to be cited once.",
+            "default": "teacher"
+          },
+          "attribution": {
+            "type": "string",
+            "enum": [
+              "citations",
+              "nli"
+            ],
+            "title": "Attribution",
+            "description": "nli also checks entailment with a local model.",
+            "default": "citations"
+          }
+        },
+        "type": "object",
+        "title": "RunConfig"
+      },
+      "Sentence": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "citations": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Citations"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text",
+          "citations"
+        ],
+        "title": "Sentence"
+      },
+      "SourceItem": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "document_id": {
+            "type": "integer",
+            "title": "Document Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "authors": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Authors"
+          },
+          "year": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Year"
+          },
+          "venue": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Venue"
+          },
+          "provider": {
+            "type": "string",
+            "title": "Provider"
+          },
+          "score": {
+            "type": "number",
+            "title": "Score"
+          },
+          "original_rank": {
+            "type": "integer",
+            "title": "Original Rank"
+          },
+          "fair_rank": {
+            "type": "integer",
+            "title": "Fair Rank"
+          },
+          "context_index": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Context Index"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "description": "cited, in_context or cut"
+          },
+          "entailed": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Entailed"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text"
+          },
+          "snippet": {
+            "type": "string",
+            "title": "Snippet"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "document_id",
+          "title",
+          "authors",
+          "year",
+          "venue",
+          "provider",
+          "score",
+          "original_rank",
+          "fair_rank",
+          "context_index",
+          "status",
+          "entailed",
+          "text",
+          "snippet"
+        ],
+        "title": "SourceItem"
+      },
+      "Timings": {
+        "properties": {
+          "retrieve_ms": {
+            "type": "number",
+            "title": "Retrieve Ms"
+          },
+          "rank_ms": {
+            "type": "number",
+            "title": "Rank Ms"
+          },
+          "attribute_ms": {
+            "type": "number",
+            "title": "Attribute Ms"
+          },
+          "total_ms": {
+            "type": "number",
+            "title": "Total Ms"
+          }
+        },
+        "type": "object",
+        "required": [
+          "retrieve_ms",
+          "rank_ms",
+          "attribute_ms",
+          "total_ms"
+        ],
+        "title": "Timings"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "chat",
+      "description": "Ask questions, get grounded answers with sources."
+    },
+    {
+      "name": "ranking",
+      "description": "Rank without generating; inspect sampled rankings."
+    },
+    {
+      "name": "exposure",
+      "description": "Exposure aggregated from the run ledger."
+    },
+    {
+      "name": "runs",
+      "description": "Audit trace of single answers."
+    },
+    {
+      "name": "experiments",
+      "description": "Repeated-query experiments and statistics."
+    },
+    {
+      "name": "config",
+      "description": "Parameter reference and presets."
+    },
+    {
+      "name": "health",
+      "description": "Liveness and dependency status."
+    }
+  ]
+}
