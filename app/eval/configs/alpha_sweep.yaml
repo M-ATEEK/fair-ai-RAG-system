@@ -1,0 +1,7 @@
+grid:
+  - {label: baseline, strategy: deterministic, candidate_unit: document, top_k: 5, pool_size: 100}
+  - {label: alpha_0, strategy: plackett_luce, alpha: 0, candidate_unit: document, top_k: 5, pool_size: 100}
+  - {label: alpha_1, strategy: plackett_luce, alpha: 1, candidate_unit: document, top_k: 5, pool_size: 100}
+  - {label: alpha_2, strategy: plackett_luce, alpha: 2, candidate_unit: document, top_k: 5, pool_size: 100}
+  - {label: alpha_4, strategy: plackett_luce, alpha: 4, candidate_unit: document, top_k: 5, pool_size: 100}
+  - {label: alpha_8, strategy: plackett_luce, alpha: 8, candidate_unit: document, top_k: 5, pool_size: 100}

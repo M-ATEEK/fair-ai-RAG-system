@@ -1,0 +1,60 @@
+services:
+  api:
+    build:
+      context: .
+      target: base
+      args:
+        GIT_COMMIT: ${GIT_COMMIT:-unknown}
+    env_file:
+      - path: .env
+        required: false
+    ports:
+      - "8000:8000"
+    volumes:
+      - fairrag-data:/app/data
+    restart: unless-stopped
+
+  web:
+    build: ./web
+    ports:
+      - "${WEB_PORT:-3100}:80"
+    depends_on:
+      - api
+    restart: unless-stopped
+
+  api-nli:
+    profiles: [nli]
+    build:
+      context: .
+      target: nli
+      args:
+        GIT_COMMIT: ${GIT_COMMIT:-unknown}
+        NLI_MODEL: ${NLI_MODEL:-roberta-large-mnli}
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      NLI_ENABLED: "true"
+    ports:
+      - "8000:8000"
+    volumes:
+      - fairrag-data:/app/data
+    restart: unless-stopped
+
+  dev:
+    profiles: [dev]
+    build:
+      context: .
+      target: dev
+    env_file:
+      - path: .env
+        required: false
+    ports:
+      - "8000:8000"
+    volumes:
+      - .:/app
+      - fairrag-data:/app/data
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+
+volumes:
+  fairrag-data:
