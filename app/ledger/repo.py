@@ -2,7 +2,7 @@ import numpy as np
 from sqlalchemy import select, text
 
 from app.ledger.db import SessionLocal
-from app.ledger.models import Experiment, ExperimentResult, Label, Run, RunItem
+from app.ledger.models import Experiment, ExperimentResult, Label, Run, RunItem, RunQuality
 
 
 def query_key(query: str) -> str:
@@ -57,6 +57,30 @@ def runs_for_query(query: str, config_hash: str | None = None, experiment_id: st
             items = s.scalars(select(RunItem).where(RunItem.run_id == run.id)).all()
             out.append({"run": run, "items": [item_dict(i) for i in items]})
     return out
+
+
+def save_quality(row: RunQuality) -> None:
+    with SessionLocal() as s:
+        s.merge(row)
+        s.commit()
+
+
+def quality_for(run_id: str) -> RunQuality | None:
+    with SessionLocal() as s:
+        return s.get(RunQuality, run_id)
+
+
+def quality_dict(q: RunQuality | None) -> dict | None:
+    if q is None:
+        return None
+    return {
+        "completeness": q.completeness,
+        "conciseness": q.conciseness,
+        "verifiability": q.verifiability,
+        "n_sub_questions": q.n_sub_questions,
+        "n_claims": q.n_claims,
+        "judge_model": q.judge_model,
+    }
 
 
 def item_dict(i: RunItem) -> dict:

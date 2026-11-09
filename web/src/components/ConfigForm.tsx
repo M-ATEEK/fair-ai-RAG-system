@@ -61,6 +61,10 @@ export function ConfigForm({ value, onChange, compact }: Props) {
           value={value.alpha}
           onChange={(e) => set('alpha', Number(e.target.value))}
         />
+        <span className="dial">
+          <span>stochastic</span>
+          <span>deterministic</span>
+        </span>
       </label>
       <label className="field">
         Top k

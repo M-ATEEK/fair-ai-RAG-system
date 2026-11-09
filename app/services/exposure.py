@@ -48,5 +48,6 @@ def exposure_for(
         "ear": ear(runs, k, attribution),
         "eae_d": attributed,
         "eae_d_norm": attributed_norm,
+        "fairness_gap": attributed_norm - ee_d_norm(disparity, n, k),
         "providers": ordered,
     }

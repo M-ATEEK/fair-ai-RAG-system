@@ -11,6 +11,7 @@ def test_exposure_from_ledger(client, pool):
     assert data["ee_d_norm"] == 1.0
     assert data["providers"][0]["exposure"] == 1.0
     assert data["ear"] == 1.0
+    assert data["fairness_gap"] == data["eae_d_norm"] - data["ee_d_norm"]
 
     for seed in range(5):
         client.post("/ask", json={"message": query, "preset": "uniform", "config": {"seed": seed}})

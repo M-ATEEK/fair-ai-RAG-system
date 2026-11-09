@@ -1,19 +1,17 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api, streamAsk } from '../api'
-import type { AskBody, AskResponse, ExposureReport, Source } from '../api/types'
+import type { AskBody, AskResponse, ExposureReport, RunQuality, Source } from '../api/types'
 import { Answer } from '../components/Answer'
 import { BarList } from '../components/BarList'
-import {
-  ConfigForm,
-  defaultSettings,
-  toOverride,
-  type RankSettings,
-} from '../components/ConfigForm'
+import { defaultSettings, toOverride, type RankSettings } from '../components/ConfigForm'
 import { ErrorBox } from '../components/ErrorBox'
+import { FairnessPanel } from '../components/FairnessPanel'
+import { QualityCard } from '../components/QualityCard'
 import { SourceList } from '../components/SourceList'
 import { Tile } from '../components/Tile'
 import { ms, pct } from '../lib/format'
+import { answerDefaults } from '../lib/defaults'
 import { sessionId } from '../lib/session'
 
 const COURSE_QUERY = 'social media and mental health'
@@ -21,8 +19,8 @@ const COURSE_QUERY = 'social media and mental health'
 export function AskPage() {
   const [question, setQuestion] = useState(COURSE_QUERY)
   const [useRag, setUseRag] = useState(true)
-  const [maxTokens, setMaxTokens] = useState(1000)
-  const [temperature, setTemperature] = useState(0.7)
+  const [maxTokens, setMaxTokens] = useState(answerDefaults.max_tokens)
+  const [temperature, setTemperature] = useState(answerDefaults.temperature)
   const [stream, setStream] = useState(true)
   const [settings, setSettings] = useState<RankSettings>(defaultSettings)
 
@@ -34,6 +32,9 @@ export function AskPage() {
   const [highlight, setHighlight] = useState<number | null>(null)
   const [exposure, setExposure] = useState<ExposureReport | null>(null)
   const [repeating, setRepeating] = useState(0)
+  const [answers, setAnswers] = useState(0)
+  const [quality, setQuality] = useState<RunQuality | null>(null)
+  const [qualityError, setQualityError] = useState<string | null>(null)
   const cancel = useRef<(() => void) | null>(null)
 
   useEffect(() => () => cancel.current?.(), [])
@@ -56,7 +57,11 @@ export function AskPage() {
     setSources(r.sources)
     setPartial(r.answer)
     setBusy(false)
+    setAnswers((n) => n + 1)
     loadExposure(question, r.config_hash)
+    if (r.sources.length > 0) {
+      api.quality(r.run_id).then(setQuality, (e: Error) => setQualityError(e.message))
+    }
   }
 
   const submit = () => {
@@ -64,6 +69,8 @@ export function AskPage() {
     setBusy(true)
     setError(null)
     setResult(null)
+    setQuality(null)
+    setQualityError(null)
     setPartial('')
     setSources([])
     setHighlight(null)
@@ -96,6 +103,7 @@ export function AskPage() {
       for (let i = 0; i < times; i++) {
         await api.ask(body())
         setRepeating(times - i - 1)
+        setAnswers((n) => n + 1)
       }
       await loadExposure(question, result.config_hash)
     } catch (e) {
@@ -137,7 +145,14 @@ export function AskPage() {
             />
           </label>
         </div>
-        <ConfigForm value={settings} onChange={setSettings} compact />
+        <FairnessPanel
+          question={question}
+          value={settings}
+          onChange={setSettings}
+          extra={{ max_tokens: maxTokens, temperature }}
+          refreshKey={answers}
+          compact
+        />
         <div className="row" style={{ marginTop: '0.75rem' }}>
           <label className="field">
             max_tokens
@@ -229,6 +244,10 @@ export function AskPage() {
             hint={`top k = ${result.config.top_k}`}
           />
         </div>
+      )}
+
+      {result && result.sources.length > 0 && (
+        <QualityCard quality={quality} error={qualityError} />
       )}
 
       {sources.length > 0 && (

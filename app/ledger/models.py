@@ -92,3 +92,16 @@ class Label(Base):
     useful: Mapped[bool] = mapped_column(Boolean)
     judge_model: Mapped[str] = mapped_column(String(100))
     created_at: Mapped[datetime] = mapped_column(DateTime, default=now)
+
+
+class RunQuality(Base):
+    __tablename__ = "run_quality"
+
+    run_id: Mapped[str] = mapped_column(ForeignKey("runs.id"), primary_key=True)
+    completeness: Mapped[float] = mapped_column(Float)
+    conciseness: Mapped[float] = mapped_column(Float)
+    verifiability: Mapped[float] = mapped_column(Float)
+    n_sub_questions: Mapped[int] = mapped_column(Integer)
+    n_claims: Mapped[int] = mapped_column(Integer)
+    judge_model: Mapped[str] = mapped_column(String(100))
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=now)

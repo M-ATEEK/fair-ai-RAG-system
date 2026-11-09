@@ -23,6 +23,22 @@ def score_for(prompt: str) -> str:
     return json.dumps({"score": min(5, 3 + 0.2 * cited), "reason": "stub"})
 
 
+def split_for(prompt: str) -> str:
+    data = json.loads(prompt)
+    claims = [s.strip() for s in data["answer"].split(".") if s.strip()]
+    return json.dumps({"sub_questions": [data["question"], "what are the risks"], "claims": claims})
+
+
+def check_for(prompt: str) -> str:
+    data = json.loads(prompt)
+    n_passages = len(data["passages"])
+    rows = []
+    for c in data["claims"]:
+        supported = [c["id"]] if c["id"] <= n_passages else []
+        rows.append({"id": c["id"], "answers": [1], "supported_by": supported})
+    return json.dumps({"claims": rows, "covered": [1]})
+
+
 def chunk(model: str, content: str | None, finish: str | None = None) -> str:
     delta = {"content": content} if content is not None else {}
     data = {
@@ -41,6 +57,10 @@ def chat_completion(request: httpx.Request) -> httpx.Response:
     prompt = body["messages"][-1]["content"]
     if "grade how useful" in system:
         text = grades_for(prompt)
+    elif "split the question" in system:
+        text = split_for(prompt)
+    elif "numbered sub-questions" in system:
+        text = check_for(prompt)
     elif "score 1 to 5" in system:
         text = score_for(prompt)
     else:

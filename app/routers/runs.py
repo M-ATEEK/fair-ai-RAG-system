@@ -1,6 +1,8 @@
 from fastapi import APIRouter, HTTPException
 
+from app.generation.llm import get_llm
 from app.ledger import repo
+from app.services import quality
 
 router = APIRouter(prefix="/runs", tags=["runs"])
 
@@ -29,4 +31,20 @@ def get_run(run_id: str):
         "source": run.source,
         "experiment_id": run.experiment_id,
         "items": [repo.item_dict(i) for i in items],
+        "quality": repo.quality_dict(repo.quality_for(run.id)),
     }
+
+
+@router.post(
+    "/{run_id}/quality",
+    summary="Completeness, conciseness and verifiability of the answer",
+    description="Scored once by the judge model and cached. Completeness is the share of "
+    "sub-questions the answer covers, conciseness the share of claims that help cover one, "
+    "verifiability the share of claims supported by a passage in the context.",
+    responses={404: {"description": "unknown run"}, 504: {"description": "judge failed"}},
+)
+def score_run(run_id: str):
+    row = quality.for_run(run_id, get_llm())
+    if row is None:
+        raise HTTPException(404, "run not found")
+    return repo.quality_dict(row)

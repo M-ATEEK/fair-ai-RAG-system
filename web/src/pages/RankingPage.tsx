@@ -3,13 +3,10 @@ import { api } from '../api'
 import type { ConfigOverride, RankPreview } from '../api/types'
 import { LineChart } from '../charts/LineChart'
 import { BarList } from '../components/BarList'
-import {
-  ConfigForm,
-  defaultSettings,
-  toOverride,
-  type RankSettings,
-} from '../components/ConfigForm'
+import { defaultSettings, toOverride, type RankSettings } from '../components/ConfigForm'
 import { ErrorBox } from '../components/ErrorBox'
+import { FairnessPanel } from '../components/FairnessPanel'
+import { answerDefaults } from '../lib/defaults'
 import { Tile } from '../components/Tile'
 import { ms, num, pct } from '../lib/format'
 
@@ -143,7 +140,12 @@ export function RankingPage() {
             />
           </label>
         </div>
-        <ConfigForm value={settings} onChange={setSettings} />
+        <FairnessPanel
+          question={question}
+          value={settings}
+          onChange={setSettings}
+          extra={answerDefaults}
+        />
         <div className="row" style={{ marginTop: '0.75rem' }}>
           <div className="fixed">
             <button className="primary" onClick={compare} disabled={busy || !question.trim()}>

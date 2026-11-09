@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { api } from '../api'
 import { Answer } from '../components/Answer'
 import { ErrorBox } from '../components/ErrorBox'
+import { QualityCard } from '../components/QualityCard'
 import { ms, shortDate } from '../lib/format'
 import { useAsync } from '../lib/useAsync'
 
@@ -86,6 +87,8 @@ export function RunsPage() {
             <h3>Answer</h3>
             <Answer text={r.answer} />
           </div>
+
+          {r.quality && <QualityCard quality={r.quality} />}
 
           <div className="card">
             <h3>Candidates</h3>

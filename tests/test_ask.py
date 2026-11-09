@@ -56,3 +56,17 @@ def test_run_lookup(client, pool):
     assert r.status_code == 200
     assert len(r.json()["items"]) == 37
     assert client.get("/runs/missing").status_code == 404
+
+
+def test_quality_scores_are_cached(client, pool):
+    run_id = client.post("/ask", json={"message": QUERY}).json()["run_id"]
+    assert client.get(f"/runs/{run_id}").json()["quality"] is None
+
+    first = client.post(f"/runs/{run_id}/quality").json()
+    assert first["n_sub_questions"] == 2
+    assert first["n_claims"] == 5
+    assert first["completeness"] == 0.5
+    assert first["conciseness"] == 1.0
+    assert first["verifiability"] == 1.0
+    assert client.get(f"/runs/{run_id}").json()["quality"] == first
+    assert client.post("/runs/missing/quality").status_code == 404

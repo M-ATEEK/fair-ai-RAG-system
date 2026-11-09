@@ -15,12 +15,22 @@ from app.metrics.stats import bootstrap_ci, holm, non_inferior, paired_wilcoxon
 from app.ranking.rank import draw
 from app.retrieval import snapshots
 from app.retrieval.candidates import build
+from app.services import quality
 from app.services.ask import ask, client
 from app.services.judge import score_answer
 from app.services.labels import get_labels
 from app.settings import settings
 
-COMPARED = ["ee_d_norm", "ee_r_norm", "eu", "ear", "eae_d_norm"]
+COMPARED = [
+    "ee_d_norm",
+    "ee_r_norm",
+    "eu",
+    "ear",
+    "eae_d_norm",
+    "completeness",
+    "conciseness",
+    "verifiability",
+]
 
 
 def create(name, queries, grid, n_rank_samples=100, n_gen=0, generate=False) -> Experiment:
@@ -95,7 +105,7 @@ def run_one(exp: Experiment, query: str, entry: dict, llm, checker) -> list[Expe
     }
 
     if exp.generate and exp.n_gen > 0:
-        runs, scores, faithful = [], [], []
+        runs, scores, faithful, graded = [], [], [], []
         for i in range(exp.n_gen):
             cfg = config.model_copy(update={"seed": seed + i})
             result = ask(
@@ -112,6 +122,9 @@ def run_one(exp: Experiment, query: str, entry: dict, llm, checker) -> list[Expe
             scores.append(
                 score_answer(query, result["answer"], passages, llm, settings.judge_model)
             )
+            q = quality.evaluate(query, result["answer"], passages, llm, settings.judge_model)
+            quality.save(result["run_id"], q, settings.judge_model)
+            graded.append(q)
             runs.append(
                 {
                     "items": [
@@ -133,6 +146,8 @@ def run_one(exp: Experiment, query: str, entry: dict, llm, checker) -> list[Expe
         values["eae_d_norm"] = eae_d(runs, len(candidates), config.top_k, config.attribution)[1]
         if faithful:
             values["nli_faithfulness"] = float(np.mean(faithful))
+        for name in ("completeness", "conciseness", "verifiability"):
+            values[name] = float(np.mean([q[name] for q in graded]))
 
     return [
         ExperimentResult(

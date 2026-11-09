@@ -24,6 +24,9 @@ const MEANS = [
   'ear',
   'eae_d_norm',
   'nli_faithfulness',
+  'completeness',
+  'conciseness',
+  'verifiability',
 ]
 
 export function ExperimentsPage() {

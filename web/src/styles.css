@@ -562,3 +562,39 @@ dl.kv dd {
     grid-column: 2;
   }
 }
+
+.fairness-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(240px, 2fr);
+  gap: 1rem;
+  margin-top: 0.75rem;
+  padding: 0.9rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg);
+}
+
+.fairness-metrics {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.6rem;
+  align-content: start;
+}
+
+.fairness-metrics p {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.dial {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.72rem;
+  color: var(--text-3);
+}
+
+@media (max-width: 800px) {
+  .fairness-panel {
+    grid-template-columns: 1fr;
+  }
+}

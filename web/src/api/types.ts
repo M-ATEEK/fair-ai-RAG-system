@@ -137,6 +137,7 @@ export interface ExposureReport {
   ear?: number
   eae_d?: number
   eae_d_norm?: number
+  fairness_gap?: number
   providers: ProviderExposure[]
 }
 
@@ -175,6 +176,7 @@ export interface RunTrace {
   source: string
   experiment_id: string | null
   items: RunItem[]
+  quality: RunQuality | null
 }
 
 export interface ExperimentCreate {
@@ -258,3 +260,12 @@ export type WsMessage =
   | { type: 'token'; content: string }
   | ({ type: 'done' } & AskResponse)
   | { type: 'error'; detail: string }
+
+export interface RunQuality {
+  completeness: number
+  conciseness: number
+  verifiability: number
+  n_sub_questions: number
+  n_claims: number
+  judge_model: string
+}

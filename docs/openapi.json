@@ -2,7 +2,6 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Fair-RAG API",
-    "description": "\nFair-RAG re-ranks the passages returned by the course search API with a Plackett-Luce sampler\ncontrolled by a fairness dial, generates a grounded answer with the course prompt, and records\nwhich sources were cited, merely in context, or cut, so exposure can be measured over repeated queries.\n\n`POST /ask` accepts the same body as the course chat API. The WebSocket protocol for\n`/ask/ws/{session_id}` is described in `docs/websocket.md`.\n",
     "version": "0.1.0"
   },
   "paths": {
@@ -263,6 +262,53 @@
           },
           "404": {
             "description": "unknown run"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/runs/{run_id}/quality": {
+      "post": {
+        "tags": [
+          "runs"
+        ],
+        "summary": "Completeness, conciseness and verifiability of the answer",
+        "description": "Scored once by the judge model and cached. Completeness is the share of sub-questions the answer covers, conciseness the share of claims that help cover one, verifiability the share of claims supported by a passage in the context.",
+        "operationId": "score_run_runs__run_id__quality_post",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Run Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "404": {
+            "description": "unknown run"
+          },
+          "504": {
+            "description": "judge failed"
           },
           "422": {
             "description": "Validation Error",

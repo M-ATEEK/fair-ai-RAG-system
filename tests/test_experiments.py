@@ -40,6 +40,7 @@ def test_experiment_end_to_end(client):
 
     rows = client.get(f"/experiments/{exp_id}/results").json()
     assert {r["metric"] for r in rows} >= {"ee_d_norm", "ee_r_norm", "eu", "ear", "eae_d_norm"}
+    assert {r["metric"] for r in rows} >= {"completeness", "conciseness", "verifiability"}
     assert any(e["id"] == exp_id for e in client.get("/experiments").json())
 
 

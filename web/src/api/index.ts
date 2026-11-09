@@ -12,6 +12,7 @@ import type {
   RankPreview,
   ResultRow,
   RunConfig,
+  RunQuality,
   RunTrace,
   WsMessage,
 } from './types'
@@ -27,6 +28,7 @@ export const api = {
     ),
   queries: () => get<QuerySeen[]>('/exposure/queries'),
   run: (id: string) => get<RunTrace>(`/runs/${id}`),
+  quality: (id: string) => post<RunQuality>(`/runs/${id}/quality`, {}),
   experiments: () => get<ExperimentStatus[]>('/experiments'),
   experiment: (id: string) => get<ExperimentStatus>(`/experiments/${id}`),
   results: (id: string) => get<ResultRow[]>(`/experiments/${id}/results`),
