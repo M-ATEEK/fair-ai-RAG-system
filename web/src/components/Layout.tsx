@@ -3,12 +3,10 @@ import { api } from '../api'
 import { useAsync } from '../lib/useAsync'
 
 const pages = [
+  ['/why', 'Why Fair-RAG'],
   ['/', 'Ask'],
-  ['/ranking', 'Ranking'],
-  ['/exposure', 'Exposure'],
-  ['/experiments', 'Experiments'],
-  ['/runs', 'Runs'],
-  ['/evidence', 'Evidence'],
+  // Technical pages stay reachable by URL (/ranking, /exposure, /experiments, /runs, /evidence)
+  // but are hidden from the customer-facing menu.
 ]
 
 export function Layout() {

@@ -18,11 +18,6 @@ export function RunsPage() {
     <>
       <div className="page-head">
         <h1>Runs</h1>
-        <p>
-          Audit trail of one answer: the configuration and seed that produced the ranking, and every
-          candidate with its search rank, fair rank, and whether it reached the context and was
-          cited. The same configuration hash and seed reproduce the same ranking.
-        </p>
       </div>
 
       <div className="card">

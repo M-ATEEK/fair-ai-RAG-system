@@ -24,7 +24,9 @@ export function toOverride(s: RankSettings): ConfigOverride {
     candidate_unit: s.candidateUnit,
     provider_key: s.providerKey,
   }
-  if (s.preset !== 'baseline') override.alpha = s.alpha
+  // uniform means alpha 0 by definition; sending the slider value would turn it back into 'fair'
+  if (s.preset === 'uniform') override.alpha = 0
+  else if (s.preset !== 'baseline') override.alpha = s.alpha
   if (s.seed.trim() !== '') override.seed = Number(s.seed)
   return override
 }
@@ -39,6 +41,7 @@ export function ConfigForm({ value, onChange, compact }: Props) {
   const set = <K extends keyof RankSettings>(key: K, v: RankSettings[K]) =>
     onChange({ ...value, [key]: v })
   const stochastic = value.preset !== 'baseline'
+  const alphaEditable = value.preset === 'fair'
 
   return (
     <div className="row">
@@ -51,14 +54,14 @@ export function ConfigForm({ value, onChange, compact }: Props) {
         </select>
       </label>
       <label className="field">
-        Alpha {stochastic ? value.alpha : '–'}
+        Alpha {value.preset === 'uniform' ? 0 : stochastic ? value.alpha : '–'}
         <input
           type="range"
           min={0}
           max={16}
           step={0.5}
-          disabled={!stochastic}
-          value={value.alpha}
+          disabled={!alphaEditable}
+          value={value.preset === 'uniform' ? 0 : value.alpha}
           onChange={(e) => set('alpha', Number(e.target.value))}
         />
         <span className="dial">

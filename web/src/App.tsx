@@ -6,6 +6,7 @@ import { ExperimentsPage } from './pages/ExperimentsPage'
 import { ExposurePage } from './pages/ExposurePage'
 import { RankingPage } from './pages/RankingPage'
 import { RunsPage } from './pages/RunsPage'
+import { ShowcasePage } from './pages/ShowcasePage'
 
 export function App() {
   return (
@@ -13,6 +14,7 @@ export function App() {
       <Routes>
         <Route element={<Layout />}>
           <Route index element={<AskPage />} />
+          <Route path="why" element={<ShowcasePage />} />
           <Route path="ranking" element={<RankingPage />} />
           <Route path="exposure" element={<ExposurePage />} />
           <Route path="experiments" element={<ExperimentsPage />} />
