@@ -31,7 +31,6 @@ export function AskPage() {
   const [result, setResult] = useState<AskResponse | null>(null)
   const [highlight, setHighlight] = useState<number | null>(null)
   const [exposure, setExposure] = useState<ExposureReport | null>(null)
-  const [repeating, setRepeating] = useState(0)
   const [answers, setAnswers] = useState(0)
   const [quality, setQuality] = useState<RunQuality | null>(null)
   const [qualityError, setQualityError] = useState<string | null>(null)
@@ -95,24 +94,6 @@ export function AskPage() {
     })
   }
 
-  const repeat = async (times: number) => {
-    if (!result) return
-    setRepeating(times)
-    setError(null)
-    try {
-      for (let i = 0; i < times; i++) {
-        await api.ask(body())
-        setRepeating(times - i - 1)
-        setAnswers((n) => n + 1)
-      }
-      await loadExposure(question, result.config_hash)
-    } catch (e) {
-      setError((e as Error).message)
-    } finally {
-      setRepeating(0)
-    }
-  }
-
   const jump = (n: number) => {
     setHighlight(n)
     document.getElementById('source-' + n)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
@@ -122,11 +103,6 @@ export function AskPage() {
     <>
       <div className="page-head">
         <h1>Ask</h1>
-        <p>
-          Same request body as the course chat API, answered through the fair ranking layer. Every
-          retrieved paper comes back labelled cited, in context or cut, so you can see exactly what
-          the model saw and what it used.
-        </p>
       </div>
 
       <div className="card">
@@ -315,18 +291,6 @@ export function AskPage() {
           ) : (
             <p className="small muted">No stored runs yet.</p>
           )}
-          <div className="row" style={{ marginTop: '0.75rem' }}>
-            <div className="fixed">
-              <button onClick={() => repeat(5)} disabled={busy || repeating > 0}>
-                {repeating > 0 ? `${repeating} left…` : 'Ask 5 more times'}
-              </button>
-            </div>
-            <p className="small muted" style={{ margin: 0, alignSelf: 'center' }}>
-              With the baseline the same k papers win every time. With Plackett-Luce the context
-              changes between runs, and exposure spreads over more papers while the top ones stay
-              most likely.
-            </p>
-          </div>
         </div>
       )}
     </>

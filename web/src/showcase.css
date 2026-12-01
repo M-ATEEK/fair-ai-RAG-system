@@ -1,6 +1,6 @@
 .sc {
-  --sc-std: #8a8983;
-  --sc-fair: #1baf7a;
+  --sc-std: var(--ink);
+  --sc-fair: var(--green);
   max-width: 1120px;
   margin: 0 auto;
   display: grid;
@@ -9,8 +9,7 @@
 
 @media (prefers-color-scheme: dark) {
   .sc {
-    --sc-std: #8e8d86;
-    --sc-fair: #2fc48d;
+    --sc-std: #8a95a1;
   }
 }
 
@@ -52,7 +51,7 @@
   letter-spacing: 0.08em;
   font-size: 0.78rem;
   font-weight: 600;
-  color: var(--sc-fair) !important;
+  color: var(--blue) !important;
 }
 
 .sc-lead {
@@ -116,19 +115,13 @@
 }
 
 /* how it works */
-.sc-how,
-.sc-why {
+.sc-how {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 1rem;
 }
 
-.sc-why {
-  grid-template-columns: repeat(2, 1fr);
-}
-
-.sc-how > div,
-.sc-why > div {
+.sc-how > div {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 12px;
@@ -144,11 +137,6 @@
   background: var(--sc-fair);
   color: #fff;
   margin-bottom: 0.6rem;
-}
-
-.sc-why h3::before {
-  content: '✓ ';
-  color: var(--sc-fair);
 }
 
 .sc-loading {
@@ -181,8 +169,7 @@
 }
 
 .sc-callout {
-  background: color-mix(in srgb, var(--sc-fair) 10%, var(--surface));
-  border-left: 4px solid var(--sc-fair);
+  background: var(--green-soft);
   border-radius: 8px;
   padding: 0.85rem 1rem;
   color: var(--text) !important;
@@ -198,7 +185,6 @@
 .sc-side {
   background: var(--surface);
   border: 1px solid var(--border);
-  border-top: 4px solid var(--sc-c);
   border-radius: 12px;
   padding: 1.25rem;
   min-width: 0;
@@ -354,10 +340,6 @@
   margin-top: 1rem;
 }
 
-.sc-answers .sc-foot {
-  margin-top: 0.75rem !important;
-}
-
 .sc-answer {
   color: var(--text) !important;
   line-height: 1.6;
@@ -404,7 +386,6 @@
 
 @media (max-width: 760px) {
   .sc-how,
-  .sc-why,
   .sc-vs,
   .sc-charts {
     grid-template-columns: 1fr;

@@ -65,10 +65,6 @@ export function FairnessPanel({ question, value, onChange, extra, refreshKey, co
               : 'ask to measure'
           }
         />
-        <p className="small muted">
-          0 means exposure is shared evenly, 1 means the same papers win every time. The gap is
-          response minus retrieval disparity over the same answers.
-        </p>
       </div>
     </div>
   )

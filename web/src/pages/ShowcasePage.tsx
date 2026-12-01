@@ -330,7 +330,7 @@ export function ShowcasePage() {
       {/* hero */}
       <section className="sc-hero">
         <p className="sc-kicker">Fair search</p>
-        <h1>Every relevant source deserves a fair chance to be heard.</h1>
+        <h1>Fair AI for Text Generation Modelling</h1>
         <form
           className="sc-ask"
           onSubmit={(e) => {
@@ -433,17 +433,14 @@ export function ShowcasePage() {
           <div>
             <b>1</b>
             <h3>Ask once, repeat {roundsWanted} times</h3>
-            <p>We ask the same question again and again, the way many users would.</p>
           </div>
           <div>
             <b>2</b>
-            <h3>Watch who gets heard</h3>
-            <p>See which sources each approach uses, side by side, live.</p>
+            <h3>Sources used</h3>
           </div>
           <div>
             <b>3</b>
             <h3>Compare and verify</h3>
-            <p>Compare real answers and check every source behind them.</p>
           </div>
         </section>
       )}
@@ -477,9 +474,8 @@ export function ShowcasePage() {
 
           {closeness && (
             <p className="sc-callout">
-              The top {closeness.n} sources for this question are within{' '}
-              <b>{closeness.pct.toFixed(1)}%</b> of each other in relevance. They are almost equally
-              good, so they should all get a turn.
+              Top {closeness.n} sources: within <b>{closeness.pct.toFixed(1)}%</b> relevance, all
+              deserve a turn.
             </p>
           )}
 
@@ -535,16 +531,12 @@ export function ShowcasePage() {
               <Heat pool={pool} counts={stats.cf} rounds={rounds.length} />
             </article>
           </section>
-          <p className="sc-foot">
-            Squares are sources ordered from most to least relevant. Darker means used in more
-            answers.
-          </p>
+          <p className="sc-foot">Ordered by relevance · darker = used more</p>
 
           {/* charts */}
           <section className="sc-charts">
             <div className="sc-card">
               <h2>More voices with every question</h2>
-              <p>Number of different sources used so far.</p>
               <ResponsiveContainer width="100%" height={240}>
                 <LineChart data={stats.series} margin={{ top: 8, right: 12, bottom: 0, left: -16 }}>
                   <CartesianGrid stroke="var(--border)" vertical={false} />
@@ -577,7 +569,6 @@ export function ShowcasePage() {
             </div>
             <div className="sc-card">
               <h2>Attention shared, not hoarded</h2>
-              <p>How many answers used each of the 15 most relevant sources.</p>
               <ResponsiveContainer width="100%" height={240}>
                 <BarChart data={bars} margin={{ top: 8, right: 12, bottom: 0, left: -16 }}>
                   <CartesianGrid stroke="var(--border)" vertical={false} />
@@ -609,10 +600,6 @@ export function ShowcasePage() {
           {/* answers */}
           <section className="sc-card sc-answers">
             <h2>Does fairness cost quality? See for yourself.</h2>
-            <p>
-              Both approaches write a real answer to “{asked.current}”. An independent reviewer then
-              scores each one.
-            </p>
             {!answers && (
               <button type="button" className="sc-primary" onClick={generate} disabled={running}>
                 Write both answers
@@ -669,26 +656,9 @@ export function ShowcasePage() {
                 ))}
               </div>
             )}
-            {answers?.base && (
-              <p className="sc-foot">
-                One example answer each. Run more questions to see the pattern hold.
-              </p>
-            )}
           </section>
         </>
       )}
-
-      {/* value */}
-      <section className="sc-why">
-        <div>
-          <h3>Fair to every source</h3>
-          <p>Sources that are about equally relevant get about equal attention.</p>
-        </div>
-        <div>
-          <h3>Quality kept</h3>
-          <p>More relevant sources still appear more often.</p>
-        </div>
-      </section>
     </div>
   )
 }

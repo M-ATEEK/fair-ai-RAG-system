@@ -131,8 +131,8 @@ export function EvidencePage() {
           <h2>Suggested walkthrough</h2>
           <ol className="steps">
             <li>
-              Ask the course question with the baseline preset, then five more times: the same
-              papers reach the context every time.
+              Ask the course question with the baseline preset several times: the same papers reach
+              the context every time.
             </li>
             <li>
               Switch to fair, alpha 2, and repeat: the context changes between runs and the exposure

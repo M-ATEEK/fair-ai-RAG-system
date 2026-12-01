@@ -1,17 +1,25 @@
 :root {
   color-scheme: light;
-  --bg: #f6f6f4;
-  --surface: #fcfcfb;
-  --surface-2: #efefec;
-  --border: #dddcd6;
-  --text: #0b0b0b;
-  --text-2: #52514e;
-  --text-3: #82817c;
-  --accent: #2a78d6;
-  --series-1: #2a78d6;
-  --series-2: #eb6834;
-  --series-3: #1baf7a;
-  --good: #1b7f3b;
+  /* palette: parrot green, blue, near-black */
+  --bg: #f4f6f5;
+  --surface: #ffffff;
+  --surface-2: #edf1ef;
+  --border: #d8dfdb;
+  --text: #0d1117;
+  --text-2: #3b4550;
+  --text-3: #6a7480;
+  --ink: #0d1117;
+  --ink-text: #f2f5f7;
+  --ink-muted: #9aa5b1;
+  --green: #1f8a34;
+  --green-soft: #e6f4e8;
+  --blue: #1d5fd1;
+  --blue-soft: #e7eefb;
+  --accent: var(--blue);
+  --series-1: #1d5fd1;
+  --series-2: #1f8a34;
+  --series-3: #0d1117;
+  --good: #1f8a34;
   --warn: #b26b00;
   --bad: #c0392b;
   --radius: 8px;
@@ -21,18 +29,24 @@
 @media (prefers-color-scheme: dark) {
   :root {
     color-scheme: dark;
-    --bg: #141413;
-    --surface: #1a1a19;
-    --surface-2: #242423;
-    --border: #353532;
-    --text: #f0efec;
-    --text-2: #c3c2b7;
-    --text-3: #8e8d86;
-    --accent: #3987e5;
-    --series-1: #3987e5;
-    --series-2: #d95926;
-    --series-3: #199e70;
-    --good: #4fbf6f;
+    --bg: #0b0e12;
+    --surface: #12171d;
+    --surface-2: #1a2129;
+    --border: #2a333d;
+    --text: #eef2f5;
+    --text-2: #b6bfc9;
+    --text-3: #808b97;
+    --ink: #05070a;
+    --ink-text: #eef2f5;
+    --ink-muted: #8a95a1;
+    --green: #4cc265;
+    --green-soft: #15291b;
+    --blue: #5b95f2;
+    --blue-soft: #162238;
+    --series-1: #5b95f2;
+    --series-2: #4cc265;
+    --series-3: #c9d1d9;
+    --good: #4cc265;
     --warn: #e0a030;
     --bad: #e66767;
   }
@@ -97,8 +111,7 @@ code {
   gap: 1.5rem;
   padding: 0 16px;
   height: 52px;
-  background: var(--surface);
-  border-bottom: 1px solid var(--border);
+  background: var(--ink);
   position: sticky;
   top: 0;
   z-index: 5;
@@ -107,7 +120,17 @@ code {
 .topbar .brand {
   font-weight: 650;
   text-decoration: none;
-  color: var(--text);
+  color: var(--ink-text);
+}
+
+.topbar .brand::before {
+  content: '';
+  display: inline-block;
+  width: 0.6rem;
+  height: 0.6rem;
+  margin-right: 0.45rem;
+  border-radius: 50%;
+  background: var(--green);
 }
 
 .topbar nav {
@@ -119,20 +142,24 @@ code {
 .topbar nav a {
   padding: 0.35rem 0.6rem;
   border-radius: 6px;
-  color: var(--text-2);
+  color: var(--ink-muted);
   text-decoration: none;
   white-space: nowrap;
 }
 
+.topbar nav a:hover {
+  color: var(--ink-text);
+}
+
 .topbar nav a.active {
-  background: var(--surface-2);
-  color: var(--text);
+  background: var(--blue);
+  color: #fff;
 }
 
 .topbar .status {
   margin-left: auto;
   font-size: 0.85rem;
-  color: var(--text-3);
+  color: var(--ink-muted);
   white-space: nowrap;
 }
 
@@ -348,10 +375,9 @@ th.num {
 }
 
 .note {
-  background: var(--surface-2);
-  border-left: 3px solid var(--accent);
+  background: var(--blue-soft);
   padding: 0.6rem 0.9rem;
-  border-radius: 0 6px 6px 0;
+  border-radius: 6px;
   margin-bottom: 1rem;
   font-size: 0.9rem;
 }
