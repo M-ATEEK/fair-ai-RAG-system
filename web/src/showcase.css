@@ -1,16 +1,16 @@
 .sc {
-  --sc-std: var(--ink);
-  --sc-fair: var(--green);
+  --sc-std: #7fb3e3;
+  --sc-fair: #005eb1;
   max-width: 1120px;
   margin: 0 auto;
   display: grid;
   gap: 1.5rem;
 }
 
-@media (prefers-color-scheme: dark) {
-  .sc {
-    --sc-std: #8a95a1;
-  }
+/* dark theme is always on */
+.sc {
+  --sc-std: #7fb3e3;
+  --sc-fair: #005eb1;
 }
 
 .sc-std {
@@ -51,7 +51,7 @@
   letter-spacing: 0.08em;
   font-size: 0.78rem;
   font-weight: 600;
-  color: var(--blue) !important;
+  color: var(--sc-fair) !important;
 }
 
 .sc-lead {
@@ -169,7 +169,7 @@
 }
 
 .sc-callout {
-  background: var(--green-soft);
+  background: color-mix(in srgb, var(--sc-fair) 10%, var(--surface));
   border-radius: 8px;
   padding: 0.85rem 1rem;
   color: var(--text) !important;
@@ -242,9 +242,9 @@
   gap: 0.5rem;
   padding: 0.5rem 0.65rem;
   border-radius: 8px;
-  background: var(--surface-2);
+  background: color-mix(in srgb, var(--sc-c) 6%, var(--surface));
   font-size: 0.88rem;
-  color: var(--text-3);
+  color: color-mix(in srgb, var(--sc-c) 35%, var(--text-3));
 }
 
 .sc-row.is-read {
@@ -459,4 +459,98 @@
 
 .sc-dialog .sc-primary {
   padding: 0.45rem 1.1rem !important;
+}
+
+.sc-charts.sc-charts-one {
+  grid-template-columns: 1fr;
+}
+
+/* question bar fixed at the bottom of the screen */
+.sc {
+  padding-bottom: 12rem;
+}
+
+.sc-dock {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 4;
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  box-shadow: 0 -8px 24px rgb(0 0 0 / 0.25);
+}
+
+.sc-dock-in {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 0.9rem 16px 1rem;
+  display: grid;
+  gap: 0.6rem;
+}
+
+.sc-dock .sc-ask {
+  margin-top: 0;
+  max-width: none;
+}
+
+.sc-dock .sc-chips {
+  margin-top: 0;
+}
+
+@media (max-width: 760px) {
+  .sc-dock .sc-ask {
+    flex-direction: row;
+  }
+
+  .sc-dock .sc-chips {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+  }
+}
+
+/* slide the bottom bar down */
+.sc-dock {
+  transition: transform 0.3s ease;
+}
+
+.sc-dock.is-closed {
+  transform: translateY(100%);
+}
+
+.sc .sc-dock-toggle {
+  position: absolute;
+  left: 50%;
+  top: -30px;
+  transform: translateX(-50%);
+  width: 56px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-bottom: none;
+  border-radius: 12px 12px 0 0;
+  background: var(--surface);
+  color: var(--text-2);
+  cursor: pointer;
+}
+
+.sc .sc-dock-toggle:hover {
+  color: var(--text);
+}
+
+.sc-dock-toggle svg {
+  transition: transform 0.3s ease;
+}
+
+.sc-dock.is-closed .sc-dock-toggle svg {
+  transform: rotate(180deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sc-dock,
+  .sc-dock-toggle svg {
+    transition: none;
+  }
 }

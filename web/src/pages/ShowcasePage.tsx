@@ -1,12 +1,11 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
 import {
   Bar,
   BarChart,
   CartesianGrid,
   Legend,
-  Line,
-  LineChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -154,6 +153,11 @@ function Heat({
 
 export function ShowcasePage() {
   const [question, setQuestion] = useState(EXAMPLES[0])
+  const [slot, setSlot] = useState<HTMLElement | null>(null)
+  const [dockOpen, setDockOpen] = useState(true)
+  useEffect(() => setSlot(document.getElementById('topbar-actions')), [])
+  const [progressSlot, setProgressSlot] = useState<HTMLElement | null>(null)
+  useEffect(() => setProgressSlot(document.getElementById('topbar-progress')), [])
   const [rounds, setRounds] = useState<Round[]>([])
   const [running, setRunning] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -325,25 +329,20 @@ export function ShowcasePage() {
   const total = active.current.rounds
   const done = rounds.length >= total
 
+  // write both answers automatically once all rounds are finished
+  const autoWritten = useRef(false)
+  useEffect(() => {
+    if (rounds.length === 0) autoWritten.current = false
+    if (done && rounds.length > 0 && !running && !answers && !autoWritten.current) {
+      autoWritten.current = true
+      generate()
+    }
+  }, [done, running, rounds.length])
+
   return (
     <div className="sc">
-      {/* hero */}
-      <section className="sc-hero">
-        <p className="sc-kicker">Fair search</p>
-        <h1>Fair AI for Text Generation Modelling</h1>
-        <form
-          className="sc-ask"
-          onSubmit={(e) => {
-            e.preventDefault()
-            if (question.trim()) start()
-          }}
-        >
-          <input
-            value={question}
-            onChange={(e) => setQuestion(e.target.value)}
-            placeholder="Type a question…"
-            aria-label="Question"
-          />
+      {slot &&
+        createPortal(
           <button
             type="button"
             className={`sc-gear${customised ? ' is-on' : ''}`}
@@ -358,11 +357,37 @@ export function ShowcasePage() {
                 d="M19.14 12.94a7.07 7.07 0 0 0 0-1.88l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7.03 7.03 0 0 0-1.63-.94l-.36-2.54A.5.5 0 0 0 13.9 2.4h-3.84a.5.5 0 0 0-.49.42l-.36 2.54c-.59.24-1.13.56-1.63.94l-2.39-.96a.5.5 0 0 0-.6.22L2.67 8.88a.5.5 0 0 0 .12.64l2.03 1.58a7.07 7.07 0 0 0 0 1.88l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32c.13.22.39.3.6.22l2.39-.96c.5.38 1.04.7 1.63.94l.36 2.54c.04.24.25.42.49.42h3.84c.24 0 .45-.18.49-.42l.36-2.54c.59-.24 1.13-.56 1.63-.94l2.39.96c.22.08.47 0 .6-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58ZM12 15.6a3.6 3.6 0 1 1 0-7.2 3.6 3.6 0 0 1 0 7.2Z"
               />
             </svg>
-          </button>
-          <button type="submit" disabled={running || !question.trim()}>
-            {running ? 'Running…' : rounds.length ? 'Run again' : 'Start live demo'}
-          </button>
-        </form>
+          </button>,
+          slot,
+        )}
+      {progressSlot &&
+        latest &&
+        createPortal(
+          <div className="sc-progress">
+            <span>
+              Question asked <b>{rounds.length}</b> of {total} times
+            </span>
+            <div className="sc-bar">
+              <i style={{ width: `${(rounds.length / total) * 100}%` }} />
+            </div>
+            {running ? (
+              <button type="button" onClick={() => setRunning(false)}>
+                Pause
+              </button>
+            ) : (
+              !done && (
+                <button type="button" onClick={() => setRunning(true)}>
+                  Resume
+                </button>
+              )
+            )}
+          </div>,
+          progressSlot,
+        )}
+      {/* hero */}
+      <section className="sc-hero">
+        <p className="sc-kicker">Fair search</p>
+        <h1>Fair AI for Text Generation Modelling</h1>
         <dialog ref={dialog} className="sc-dialog">
           <form
             method="dialog"
@@ -410,40 +435,43 @@ export function ShowcasePage() {
             </div>
           </form>
         </dialog>
-        <div className="sc-chips">
-          {EXAMPLES.map((q) => (
-            <button
-              key={q}
-              type="button"
-              disabled={running}
-              onClick={() => {
-                setQuestion(q)
-                start(q)
-              }}
-            >
-              {q}
-            </button>
-          ))}
-        </div>
         <ErrorBox message={error} />
       </section>
 
-      {!latest && !running && (
-        <section className="sc-how">
-          <div>
-            <b>1</b>
-            <h3>Ask once, repeat {roundsWanted} times</h3>
-          </div>
-          <div>
-            <b>2</b>
-            <h3>Sources used</h3>
-          </div>
-          <div>
-            <b>3</b>
-            <h3>Compare and verify</h3>
-          </div>
-        </section>
-      )}
+      {/* question bar, fixed at the bottom */}
+      <div className={`sc-dock${dockOpen ? '' : ' is-closed'}`}>
+        <button
+          type="button"
+          className="sc-dock-toggle"
+          onClick={() => setDockOpen((o) => !o)}
+          aria-label={dockOpen ? 'Hide question bar' : 'Show question bar'}
+          title={dockOpen ? 'Hide' : 'Show'}
+        >
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+            <path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </button>
+        <div className="sc-dock-in">
+          <form
+            className="sc-ask"
+            onSubmit={(e) => {
+              e.preventDefault()
+              if (question.trim()) start()
+            }}
+          >
+            <input
+              value={question}
+              onChange={(e) => setQuestion(e.target.value)}
+              placeholder="Type a question…"
+              aria-label="Question"
+            />
+            <button type="submit" disabled={running || !question.trim()}>
+              {running ? 'Running…' : rounds.length ? 'Run again' : 'Start live demo'}
+            </button>
+          </form>
+
+        </div>
+      </div>
 
       {running && !latest && (
         <p className="sc-loading">Searching the library of research papers…</p>
@@ -451,31 +479,9 @@ export function ShowcasePage() {
 
       {latest && (
         <>
-          {/* progress */}
-          <div className="sc-progress">
-            <span>
-              Question asked <b>{rounds.length}</b> of {total} times
-            </span>
-            <div className="sc-bar">
-              <i style={{ width: `${(rounds.length / total) * 100}%` }} />
-            </div>
-            {running ? (
-              <button type="button" onClick={() => setRunning(false)}>
-                Pause
-              </button>
-            ) : (
-              !done && (
-                <button type="button" onClick={() => setRunning(true)}>
-                  Resume
-                </button>
-              )
-            )}
-          </div>
-
           {closeness && (
             <p className="sc-callout">
-              Top {closeness.n} sources: within <b>{closeness.pct.toFixed(1)}%</b> relevance, all
-              deserve a turn.
+              Top {closeness.n} sources: within <b>{closeness.pct.toFixed(1)}%</b> relevance.
             </p>
           )}
 
@@ -531,42 +537,9 @@ export function ShowcasePage() {
               <Heat pool={pool} counts={stats.cf} rounds={rounds.length} />
             </article>
           </section>
-          <p className="sc-foot">Ordered by relevance · darker = used more</p>
 
           {/* charts */}
-          <section className="sc-charts">
-            <div className="sc-card">
-              <h2>More voices with every question</h2>
-              <ResponsiveContainer width="100%" height={240}>
-                <LineChart data={stats.series} margin={{ top: 8, right: 12, bottom: 0, left: -16 }}>
-                  <CartesianGrid stroke="var(--border)" vertical={false} />
-                  <XAxis dataKey="ask" tick={tooltipStyle.tick} />
-                  <YAxis allowDecimals={false} tick={tooltipStyle.tick} />
-                  <Tooltip
-                    contentStyle={tooltipStyle.content}
-                    labelStyle={tooltipStyle.label}
-                    labelFormatter={(v) => `After ${v} questions`}
-                  />
-                  <Legend />
-                  <Line
-                    dataKey="standard"
-                    name="Standard search"
-                    stroke="var(--sc-std)"
-                    strokeWidth={2.5}
-                    dot={false}
-                    isAnimationActive={false}
-                  />
-                  <Line
-                    dataKey="fair"
-                    name="Fair-RAG"
-                    stroke="var(--sc-fair)"
-                    strokeWidth={2.5}
-                    dot={false}
-                    isAnimationActive={false}
-                  />
-                </LineChart>
-              </ResponsiveContainer>
-            </div>
+          <section className="sc-charts sc-charts-one">
             <div className="sc-card">
               <h2>Attention shared, not hoarded</h2>
               <ResponsiveContainer width="100%" height={240}>
@@ -599,7 +572,6 @@ export function ShowcasePage() {
 
           {/* answers */}
           <section className="sc-card sc-answers">
-            <h2>Does fairness cost quality? See for yourself.</h2>
             {!answers && (
               <button type="button" className="sc-primary" onClick={generate} disabled={running}>
                 Write both answers

@@ -1,55 +1,40 @@
 :root {
   color-scheme: light;
-  /* palette: parrot green, blue, near-black */
-  --bg: #f4f6f5;
-  --surface: #ffffff;
-  --surface-2: #edf1ef;
-  --border: #d8dfdb;
-  --text: #0d1117;
-  --text-2: #3b4550;
-  --text-3: #6a7480;
-  --ink: #0d1117;
-  --ink-text: #f2f5f7;
-  --ink-muted: #9aa5b1;
-  --green: #1f8a34;
-  --green-soft: #e6f4e8;
-  --blue: #1d5fd1;
-  --blue-soft: #e7eefb;
-  --accent: var(--blue);
-  --series-1: #1d5fd1;
-  --series-2: #1f8a34;
-  --series-3: #0d1117;
-  --good: #1f8a34;
+  --bg: #f6f6f4;
+  --surface: #fcfcfb;
+  --surface-2: #efefec;
+  --border: #dddcd6;
+  --text: #0b0b0b;
+  --text-2: #52514e;
+  --text-3: #82817c;
+  --accent: #2a78d6;
+  --series-1: #2a78d6;
+  --series-2: #eb6834;
+  --series-3: #005eb1;
+  --good: #005eb1;
   --warn: #b26b00;
   --bad: #c0392b;
   --radius: 8px;
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    color-scheme: dark;
-    --bg: #0b0e12;
-    --surface: #12171d;
-    --surface-2: #1a2129;
-    --border: #2a333d;
-    --text: #eef2f5;
-    --text-2: #b6bfc9;
-    --text-3: #808b97;
-    --ink: #05070a;
-    --ink-text: #eef2f5;
-    --ink-muted: #8a95a1;
-    --green: #4cc265;
-    --green-soft: #15291b;
-    --blue: #5b95f2;
-    --blue-soft: #162238;
-    --series-1: #5b95f2;
-    --series-2: #4cc265;
-    --series-3: #c9d1d9;
-    --good: #4cc265;
-    --warn: #e0a030;
-    --bad: #e66767;
-  }
+/* dark theme is always on */
+:root {
+  color-scheme: dark;
+  --bg: #141413;
+  --surface: #1a1a19;
+  --surface-2: #242423;
+  --border: #353532;
+  --text: #f0efec;
+  --text-2: #c3c2b7;
+  --text-3: #8e8d86;
+  --accent: #3987e5;
+  --series-1: #3987e5;
+  --series-2: #d95926;
+  --series-3: #005eb1;
+  --good: #005eb1;
+  --warn: #e0a030;
+  --bad: #e66767;
 }
 
 * {
@@ -111,7 +96,8 @@ code {
   gap: 1.5rem;
   padding: 0 16px;
   height: 52px;
-  background: var(--ink);
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
   position: sticky;
   top: 0;
   z-index: 5;
@@ -120,17 +106,7 @@ code {
 .topbar .brand {
   font-weight: 650;
   text-decoration: none;
-  color: var(--ink-text);
-}
-
-.topbar .brand::before {
-  content: '';
-  display: inline-block;
-  width: 0.6rem;
-  height: 0.6rem;
-  margin-right: 0.45rem;
-  border-radius: 50%;
-  background: var(--green);
+  color: var(--text);
 }
 
 .topbar nav {
@@ -142,25 +118,51 @@ code {
 .topbar nav a {
   padding: 0.35rem 0.6rem;
   border-radius: 6px;
-  color: var(--ink-muted);
+  color: var(--text-2);
   text-decoration: none;
   white-space: nowrap;
 }
 
-.topbar nav a:hover {
-  color: var(--ink-text);
-}
-
 .topbar nav a.active {
-  background: var(--blue);
-  color: #fff;
+  background: var(--surface-2);
+  color: var(--text);
 }
 
-.topbar .status {
+.topbar-actions {
   margin-left: auto;
-  font-size: 0.85rem;
-  color: var(--ink-muted);
-  white-space: nowrap;
+  display: flex;
+  align-items: center;
+}
+
+.topbar-actions .sc-gear {
+  display: inline-grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+  color: var(--text-2);
+  cursor: pointer;
+}
+
+.topbar-actions .sc-gear:hover:not(:disabled) {
+  color: var(--text);
+}
+
+.topbar-actions .sc-gear:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.topbar-actions .sc-gear.is-on {
+  color: #005eb1;
+}
+
+.topbar-actions .sc-gear svg {
+  width: 22px;
+  height: 22px;
 }
 
 main {
@@ -375,7 +377,7 @@ th.num {
 }
 
 .note {
-  background: var(--blue-soft);
+  background: var(--surface-2);
   padding: 0.6rem 0.9rem;
   border-radius: 6px;
   margin-bottom: 1rem;
@@ -624,4 +626,56 @@ dl.kv dd {
   .fairness-panel {
     grid-template-columns: 1fr;
   }
+}
+
+/* live demo progress in the header */
+.topbar-progress {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  justify-content: center;
+}
+
+.topbar-progress .sc-progress {
+  width: min(460px, 100%);
+  gap: 0.75rem;
+  font-size: 0.85rem;
+  color: var(--text-2);
+}
+
+.topbar-progress .sc-progress span {
+  white-space: nowrap;
+}
+
+.topbar-progress .sc-progress b {
+  color: var(--text);
+}
+
+.topbar-progress .sc-bar {
+  height: 6px;
+}
+
+.topbar-progress button {
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  padding: 0.2rem 0.7rem;
+}
+
+.topbar-actions {
+  margin-left: 0;
+}
+
+@media (max-width: 760px) {
+  .topbar-progress .sc-progress span {
+    display: none;
+  }
+}
+
+.topbar-progress .sc-bar i {
+  background: #005eb1;
 }
